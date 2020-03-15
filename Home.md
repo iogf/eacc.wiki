@@ -18,6 +18,8 @@ Welcome to the yacc wiki!
 
 ## Lexical Conditions
 
+## Lexical Precedence
+
 ## Debugging
 
 # Parser
