@@ -1,8 +1,11 @@
 Welcome to the yacc wiki!
 
+In this document you'll find enough documentation to use yacc as
+a parsing tool.
+
 # Lexer
 
-## Tokens
+## Token Types
 
 ## Token Extractors
 
@@ -10,15 +13,17 @@ Welcome to the yacc wiki!
 
 ## Discarded Tokens
 
-## Eof Handling
+## Sof/Eof Handling
 
 ## Lexical Errors 
 
 ## Positional Tracking
 
-## Lexical Conditions
+## Lexical Lookahead
 
 ## Lexical Precedence
+
+## Lexer Inheritance
 
 ## Debugging
 
@@ -27,6 +32,8 @@ Welcome to the yacc wiki!
 ## Yacc Class
 
 ## Basic Example
+
+## Sof/Eof Handling
 
 ## Structs x Rules
 
