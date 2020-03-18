@@ -5,11 +5,62 @@ a parsing tool.
 
 # Lexer
 
+## Basic Example
+
+~~~
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
+
+class CalcTokens(XSpec):
+    expression = LexMap()
+    t_plus   = LexNode(r'\+', Plus)
+    t_minus  = LexNode(r'\-', Minus)
+
+    t_lparen = LexNode(r'\(', LP)
+    t_rparen = LexNode(r'\)', RP)
+    t_mul    = LexNode(r'\*', Mul)
+    t_div    = LexNode(r'\/', Div)
+
+    t_num    = LexNode(r'[0-9]+', Num, float)
+    t_blank  = LexNode(r' +', Blank)
+
+    expression.add(t_plus, t_minus, t_lparen, t_num, 
+    t_blank, t_rparen, t_mul, t_div)
+
+    root = [expression]
+
+print('Example 1')
+lex = Lexer(CalcTokens)
+# data = '1+1+(3*2+4)+' * 80000 + '2'
+
+data = '1+1+(3*2+4)'
+
+tokens = lex.feed(data)
+tk = list(tokens)
+print('Consumed:', tk)
+~~~
+
 ## Token Types
 
-## Token Extractors
+The process of tokenizing a document consists of defining a regex for each one of the
+possible document tokens. A token is merely a class that is used to aggregate a type
+to a specific string that was extracted from the document.
 
-## Basic Example
+The token types are inherited from.
+
+~~~python
+token.TokType
+~~~
+
+There are some existing defined token types in the module.
+
+~~~
+yacc.token
+~~~
+
+However you're free to create yours.
+
+## Token Extractors
 
 ## Discarded Tokens
 
@@ -31,23 +82,9 @@ a parsing tool.
 
 # Parser
 
-## Yacc Class
-
 ## Basic Example
 
 ## Sof/Eof Handling
-
-## Structs x Rules
-
-## Rules x Structs
-
-## Structs x Structs
-
-Nested structs
-
-## Rules x Rules
-
-Nested rules
 
 ## Rule Handles
 
