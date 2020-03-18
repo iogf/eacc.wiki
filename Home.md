@@ -93,16 +93,122 @@ tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
 
+That would print.
+
+~~~
+Example 1!
+Consumed: [Sof(''), DoubleQuote('"'), String(' This will'), DoubleQuote('"'), 
+Blank('       '), DoubleQuote('"'), String('rock!'), DoubleQuote('"'), Blank('     '), 
+DoubleQuote('"'), String('For sure!'), DoubleQuote('"'), Eof('')]
+~~~
+
 The above example extracts strings off documents. It is not handling escape
 sequences though.
 
-## Discarded Tokens
+## Token class/Discarded Tokens
+
+When a regex matches it instantiates a Token class. The Token class
+has the following constructor.
+
+~~~python
+class Token:
+    def __init__(self, data, type=None, cast=None, 
+        start=None, end=None, discard=False):
+~~~
+
+Where data is the string matched, type is the type you have specified, cast is a function
+that can be used to turn the string into another data type. 
+
+The start and end are the position of the string in the document. The discard
+argument is used to specify when the token shouldn't be considered.
 
 ## Sof/Eof Handling
 
+Yacc generates automatically Sof and Eof tokens for specifying some grammar rules.
+Whenever a document is tokenized it Sof and Eof will be prepended/appended to the sequence
+of tokens.
+
 ## Lexical Errors 
 
+When the document is not well formed it will generate a LexError exception.
+
+~~~python
+from yacc.lexer import Lexer, LexMap, SeqNode, LexLink, LexSeq, LexNode, XSpec
+from yacc.token import Num, LP, RP, Blank, Comma
+
+class TupleTokens(XSpec):
+    lexmap  = LexMap()
+    t_paren = LexSeq(SeqNode(r'\(', LP), 
+    LexLink(lexmap), SeqNode(r'\)', RP))
+
+    t_elem  = LexSeq(SeqNode(r',', Comma), LexLink(lexmap))
+    t_num   = LexNode(r'[0-9]+', Num)
+    t_blank = LexNode(r' +', Blank)
+
+    lexmap.add(t_paren, t_elem, t_num, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(TupleTokens)
+data = '(1, 1, 2, (3)))'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would give:
+
+~~~
+acc.lexer.LexError: Unexpected token: ')'
+~~~
+
 ## Positional Tracking
+
+When a token is extracted it contains positional information. The start and end
+of the matched toke string.
+
+~~~python
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Char
+
+class CharTokens(XSpec):
+    lexmap = LexMap()
+
+    t_char  = LexNode(r'.', Char)
+    lexmap.add(t_char)
+
+    root = [lexmap]
+
+data = 'abc'
+lexer  = Lexer(CharTokens)
+tokens = lexer.feed(data)
+
+for ind in tokens:
+    print('%s\nStart:%s\nEnd:%s\n' % (ind, ind.start, ind.end))
+~~~
+
+Would output:
+
+~~~
+Sof('')
+Start:None
+End:None
+
+Char('a')
+Start:0
+End:1
+
+Char('b')
+Start:1
+End:2
+
+Char('c')
+Start:2
+End:3
+
+Eof('')
+Start:None
+End:None
+~~~
 
 ## Lexical Lookahead
 
