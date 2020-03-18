@@ -7,7 +7,7 @@ a parsing tool.
 
 ## Basic Example
 
-~~~
+~~~python
 from yacc.lexer import Lexer, LexMap, LexNode, XSpec
 from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
 
@@ -97,9 +97,11 @@ That would print.
 
 ~~~
 Example 1!
-Consumed: [Sof(''), DoubleQuote('"'), String(' This will'), DoubleQuote('"'), 
-Blank('       '), DoubleQuote('"'), String('rock!'), DoubleQuote('"'), Blank('     '), 
-DoubleQuote('"'), String('For sure!'), DoubleQuote('"'), Eof('')]
+Consumed: [Sof(''), DoubleQuote('"'), String(' This will'), 
+DoubleQuote('"'), Blank('       '), DoubleQuote('"'), 
+String('rock!'), DoubleQuote('"'), Blank('     '), 
+DoubleQuote('"'), String('For sure!'), 
+DoubleQuote('"'), Eof('')]
 ~~~
 
 The above example extracts strings off documents. It is not handling escape
@@ -210,9 +212,52 @@ Start:None
 End:None
 ~~~
 
-## Lexical Lookahead
+## Lexical Lookahead/Lexical Precedence
 
-## Lexical Precedence
+The LexSeq class is used to tokenize structures of a document that obey a given criteria. It is quite
+useful to tokenize keywords correctly.
+
+~~~python
+from yacc.lexer import XSpec, Lexer, LexMap, SeqNode, LexNode, LexSeq
+from yacc.token import Token, Keyword, Identifier, RP, LP, Colon, Blank
+
+class KeywordTokens(XSpec):
+    lexmap = LexMap()
+    t_if = LexSeq(SeqNode(r'if', type=Keyword),
+    SeqNode(r'\s+', type=Blank))
+
+    t_blank  = LexNode(r' +', type=Blank)
+    t_lparen = LexNode(r'\(', type=LP)
+    t_rparen = LexNode(r'\)', type=RP)
+    t_colon  = LexNode(r'\:', type=Colon)
+
+    # Match identifier only if it is not an if.
+    t_identifier = LexNode(r'[a-zA-Z0-9]+', type=Identifier)
+
+    lexmap.add(t_if, t_blank, t_lparen, 
+    t_rparen, t_colon, t_identifier)
+    root = [lexmap]
+
+lex = Lexer(KeywordTokens)
+data = 'if ifnum: foobar()'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That gives you:
+
+~~~
+[tau@archlinux demo]$ python keywords.py 
+Consumed: [Sof(''), Keyword('if'), Blank(' '), Identifier('ifnum'), Colon(':'), Blank(' '), Identifier('foobar'), LP('('), RP(')'), Eof('')]
+~~~
+
+The LexSeq class can be used with other LexMap's instances to validate more complex structures.
+
+The lexical extractors are tested against the document in a sequential order. It allows to have
+similar regex's to extract specific tokens depending on the context they appear.
+
+In the above example, if t_identifier is added first to the lexmap then it would match incorrectly
+the keywords in the document. The order in which extractors are added it matters.
 
 ## Multiple Maps
 
