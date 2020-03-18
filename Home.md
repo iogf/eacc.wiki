@@ -23,6 +23,8 @@ a parsing tool.
 
 ## Lexical Precedence
 
+## Multiple Maps
+
 ## Lexer Inheritance
 
 ## Debugging
@@ -57,8 +59,6 @@ Nested rules
 
 ## Empty Structs
 
-## Top-down Parsing
-
-## Bottom-up Parseing
+## Multiple Structs
 
 ## Debugging
