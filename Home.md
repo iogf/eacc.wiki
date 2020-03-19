@@ -323,15 +323,176 @@ lexical step at all. It is useful only in some specific cases.
 
 ## Basic Example
 
+The example below implements a simple tuple parser.
+
+~~~
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.yacc import Grammar, Rule, T, Yacc, Struct
+from yacc.token import Token, Blank, Num, Sof, Eof, LP, RP
+
+class TupleTokens(XSpec):
+    lexmap = LexMap()
+    r_lparen = LexNode(r'\(', LP)
+    r_rparen = LexNode(r'\)', RP)
+
+    r_num    = LexNode(r'[0-9]+', Num)
+    r_blank  = LexNode(r' +', Blank, discard=True)
+
+    lexmap.add(r_lparen, r_rparen, r_num, r_blank)
+    root = [lexmap]
+
+class TupleGrammar(Grammar):
+    struct = Struct()
+
+    # It means to accumulate as many Num tokens as possible.
+    g_num = T(Num, min=1)
+
+    # Then we trigge such a pattern in this rule.
+    r_paren = Rule(LP, g_num, RP, type=Num)
+    r_done  = Rule(Sof, Num, Eof)
+
+    struct.add(r_paren, r_done)
+    root = [struct]
+
+def done(sof, expr, eof):
+    print('Result:', expr)
+
+print('Example 1')
+lexer  = Lexer(TupleTokens)
+yacc   = Yacc(TupleGrammar)
+yacc.add_handle(TupleGrammar.r_done, done)
+
+data   = '(1 (2 3) 4 (5 (6) 7))'
+tokens = lexer.feed(data)
+ptree  = yacc.build(tokens)
+ptree  = list(ptree)
+~~~
+
 ## Sof/Eof Handling
+
+In the previous example the resulting structure is.
+
+~~~
+Sof Num Eof
+~~~
+
+It is then consumed and the parsing step is finalized. 
 
 ## Rule Handles
 
+~~~python
+from yacc.yacc import Rule, Grammar, Struct, Yacc
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
+
+class CalcTokens(XSpec):
+    expression = LexMap()
+    t_plus   = LexNode(r'\+', Plus)
+    t_minus  = LexNode(r'\-', Minus)
+
+    t_lparen = LexNode(r'\(', LP)
+    t_rparen = LexNode(r'\)', RP)
+    t_mul    = LexNode(r'\*', Mul)
+    t_div    = LexNode(r'\/', Div)
+
+    t_num    = LexNode(r'[0-9]+', Num, float)
+    t_blank  = LexNode(r' +', Blank, discard=True)
+
+    expression.add(t_plus, t_minus, t_lparen, t_num, 
+    t_blank, t_rparen, t_mul, t_div)
+
+    root = [expression]
+
+class CalcGrammar(Grammar):
+    expression = Struct()
+
+    r_paren = Rule(LP, Num, RP, type=Num)
+    r_div   = Rule(Num, Div, Num, type=Num)
+    r_mul   = Rule(Num, Mul, Num, type=Num)
+    o_div   = Rule(Div)
+    o_mul   = Rule(Mul)
+
+    r_plus  = Rule(Num, Plus, Num, type=Num, up=(o_mul, o_div))
+    r_minus = Rule(Num, Minus, Num, type=Num, up=(o_mul, o_div))
+    r_done  = Rule(Sof, Num, Eof)
+
+    expression.add(r_paren, r_plus, r_minus, r_mul, r_div, r_done)
+    root = [expression]
+
+def plus(expr, sign, term):
+    return expr.val() + term.val()
+
+def minus(expr, sign, term):
+    return expr.val() - term.val()
+
+def div(term, sign, factor):
+    return term.val()/factor.val()
+
+def mul(term, sign, factor):
+    return term.val() * factor.val()
+
+def paren(left, expression, right):
+    return expression.val()
+
+def done(sof, num, eof):
+    print('Result:', num.val())
+    return num.val()
+
+data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))' 
+lexer  = Lexer(CalcTokens)
+tokens = lexer.feed(data)
+yacc   = Yacc(CalcGrammar)
+
+yacc.add_handle(CalcGrammar.r_plus, plus)
+yacc.add_handle(CalcGrammar.r_minus, minus)
+yacc.add_handle(CalcGrammar.r_div, div)
+yacc.add_handle(CalcGrammar.r_mul, mul)
+yacc.add_handle(CalcGrammar.r_paren, paren)
+yacc.add_handle(CalcGrammar.r_done, done)
+
+ptree = yacc.build(tokens)
+ptree = list(ptree)
+~~~
+
 ## Character Literals
 
-## Ambiguous Grammars
+~~~python
+from yacc.yacc import Yacc,  Rule, Grammar, Struct
+from yacc.lexer import XSpec, Lexer, LexMap, LexNode, TokVal
+from yacc.token import Token, Blank, Eof, Sof
 
-## Positional Tracking
+class NumTokens(XSpec):
+    lexmap  = LexMap()
+    t_num = LexNode(r'[1-9]+', type=TokVal)
+    t_plus = LexNode(r'\+', type=TokVal)
+
+    t_blank = LexNode(r' +', type=Blank, discard=True)
+    lexmap.add(t_num, t_plus, t_blank)
+
+    root = [lexmap]
+
+class NumGrammar(Grammar):
+    type0   = Struct()
+    type1   = Struct()
+
+    r_type0 = Rule(TokVal('1'), TokVal('+'), TokVal('2'), type=type0)
+    type0.add(r_type0)
+
+    r_type1 = Rule(type0, TokVal('+'), TokVal('2'), type=type1)
+    r_end   = Rule(Sof, type1, Eof)
+    type1.add(r_type1, r_end)
+
+    root = [type0, type1]
+
+data = '1 + 2 + 2'
+lexer = Lexer(NumTokens)
+yacc  = Yacc(NumGrammar)
+tokens = lexer.feed(data)
+ptree  = yacc.build(tokens)
+print('Consumed:', list(ptree))
+~~~
+
+## Ambiguous Grammars
 
 ## Empty Structs
 
