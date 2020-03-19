@@ -319,6 +319,10 @@ A good way to think about LexMap's instances it is imagining it as a sequence of
 extractors that will be tested against the document string. These sequences of token
 extractors can be combined with each other to form more complex patterns.
 
+In the above example it tokenizes the structure and also check for its correctness
+in the lexical step. You don't necessarily need to check for structure validity in the
+lexical step at all. It is useful only in some specific cases.
+
 # Parser
 
 ## Basic Example
