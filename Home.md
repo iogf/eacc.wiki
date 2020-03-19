@@ -135,24 +135,24 @@ of tokens.
 When the document is not well formed it will generate a LexError exception.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, SeqNode, LexLink, LexSeq, LexNode, XSpec
+from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
 from yacc.token import Num, LP, RP, Blank, Comma
 
 class TupleTokens(XSpec):
     lexmap  = LexMap()
     t_paren = LexSeq(SeqNode(r'\(', LP), 
-    LexLink(lexmap), SeqNode(r'\)', RP))
+    R(lexmap, 0), SeqNode(r'\)', RP))
 
-    t_elem  = LexSeq(SeqNode(r',', Comma), LexLink(lexmap))
-    t_num   = LexNode(r'[0-9]+', Num)
     t_blank = LexNode(r' +', Blank)
 
-    lexmap.add(t_paren, t_elem, t_num, t_blank)
+    t_elem  = LexNode(r'[0-9]+', Num)
+
+    lexmap.add(t_paren, t_elem, t_blank)
     root = [lexmap]
 
 print('Example 1')
 lex = Lexer(TupleTokens)
-data = '(1, 1, 2, (3)))'
+data = '(1 1 2) (1 2))'
 tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
@@ -247,8 +247,9 @@ print('Consumed:', list(tokens))
 That gives you:
 
 ~~~
-[tau@archlinux demo]$ python keywords.py 
-Consumed: [Sof(''), Keyword('if'), Blank(' '), Identifier('ifnum'), Colon(':'), Blank(' '), Identifier('foobar'), LP('('), RP(')'), Eof('')]
+Consumed: [Sof(''), Keyword('if'), Blank(' '), 
+Identifier('ifnum'), Colon(':'), Blank(' '), 
+Identifier('foobar'), LP('('), RP(')'), Eof('')]
 ~~~
 
 The LexSeq class can be used with other LexMap's instances to validate more complex structures.
@@ -261,9 +262,62 @@ the keywords in the document. The order in which extractors are added it matters
 
 ## Multiple Maps
 
-## Lexer Inheritance
+Consider the problem of tokenizing structures like below:
 
-## Debugging
+~~~
+([1 [2]] 3 [1] (1 2 3))
+~~~
+
+That means you can have lists inside tuples but not tuples inside lists.
+
+~~~
+from yacc.lexer import Lexer, LexSeq, SeqNode, R, LexMap, LexNode, XSpec
+from yacc.token import Token, Blank, Num, Sof, Eof, LP, RP, RB, LB
+
+class TupleTokens(XSpec):
+    lex_tuple  = LexMap()
+    lex_list  = LexMap()
+
+    t_paren = LexSeq(SeqNode(r'\(', LP), 
+    R(lex_tuple, 0), SeqNode(r'\)', RP))
+
+    t_bracket = LexSeq(SeqNode(r'\[', LB), 
+    R(lex_list, 0), SeqNode(r'\]', RB))
+
+    t_blank = LexNode(r' +', Blank)
+    t_elem  = LexNode(r'[0-9]+', Num)
+
+    lex_tuple.add(t_paren, t_bracket, t_elem, t_blank)
+
+    t_bracket = LexSeq(SeqNode(r'\[', LB),
+    R(lex_list, 0), SeqNode(r'\]', RB))
+
+    lex_list.add(t_bracket, t_elem, t_blank)
+
+    root = [lex_tuple]
+
+print('Example 1')
+lexer  = Lexer(TupleTokens)
+data = '((1 2) ([3 [1] 4] ([1 [1] 2]) 2))'
+tokens = lexer.feed(data)
+print('Consumed:', list(tokens))
+
+~~~
+
+Which would output.
+
+~~~
+Consumed: [Sof(''), LP('('), LP('('), Num('1'), Blank(' '), 
+Num('2'), RP(')'), Blank(' '), LP('('), LB('['), Num('3'), 
+Blank(' '), LB('['), Num('1'), RB(']'), Blank(' '), Num('4'), 
+RB(']'), Blank(' '), LP('('), LB('['), Num('1'), Blank(' '), 
+LB('['), Num('1'), RB(']'), Blank(' '), Num('2'), RB(']'), 
+RP(')'), Blank(' '), Num('2'), RP(')'), RP(')'), Eof('')]
+~~~
+
+A good way to think about LexMap's instances it is imagining it as a sequence of token
+extractors that will be tested against the document string. These sequences of token
+extractors can be combined with each other to form more complex patterns.
 
 # Parser
 
