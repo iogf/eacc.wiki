@@ -724,6 +724,8 @@ then it will result in an YaccError exception.
 
 It happens when the document wasn't entirely consumed by the defined rules.
 
-## Empty Structs
-
 ## Multiple Structs
+
+You can define multiple structs to model your grammar. It is pretty much like what you can
+do in the lexer step.
+
