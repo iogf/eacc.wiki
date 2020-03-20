@@ -456,15 +456,19 @@ ptree = list(ptree)
 
 ## Character Literals
 
+The TokVal class is used to specify tokens based on value but not on type.
+
+The example below shows how to make usage of the TokVal to match literal strings.
+
 ~~~python
 from yacc.yacc import Yacc,  Rule, Grammar, Struct
 from yacc.lexer import XSpec, Lexer, LexMap, LexNode, TokVal
-from yacc.token import Token, Blank, Eof, Sof
+from yacc.token import Token, Blank, Eof, Sof, Num, Plus, Blank
 
 class NumTokens(XSpec):
     lexmap  = LexMap()
-    t_num = LexNode(r'[1-9]+', type=TokVal)
-    t_plus = LexNode(r'\+', type=TokVal)
+    t_num = LexNode(r'[1-9]+', type=Num)
+    t_plus = LexNode(r'\+', type=Plus)
 
     t_blank = LexNode(r' +', type=Blank, discard=True)
     lexmap.add(t_num, t_plus, t_blank)
@@ -490,6 +494,15 @@ yacc  = Yacc(NumGrammar)
 tokens = lexer.feed(data)
 ptree  = yacc.build(tokens)
 print('Consumed:', list(ptree))
+
+~~~
+
+That would print.
+
+~~~
+Consumed: [[Num('1'), Plus('+'), Num('2')], [[Num('1'), Plus('+'), 
+Num('2')], Plus('+'), Num('2')], [Sof(''), [[Num('1'), Plus('+'), 
+Num('2')], Plus('+'), Num('2')], Eof('')]]
 ~~~
 
 ## Ambiguous Grammars
