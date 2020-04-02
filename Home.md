@@ -562,13 +562,165 @@ lexical step at all. It is useful only in some specific cases.
 
 # Parser
 
+The parser works with an exhaustion method. Token patterns are evaluated to a type
+then rematched again against the existing patterns. The final structure has
+to be a pattern as well. Otherwise it results in an error.
+
+The approach is quite simple but very handy to handle a lot of complexity coming
+from parsing documents.
+
 ## Basic Example
 
-## Done Pattern
+The example below shows the implementation of a simple expression calculator.
 
-## Rule Handles
+~~~python
+
+from yacc.yacc import Rule, Grammar, Struct, Yacc
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
+
+class CalcTokens(XSpec):
+    # The set of tokens that is used in the grammar.
+    expression = LexMap()
+
+    # Used to extract the tokens.
+    t_plus   = LexNode(r'\+', Plus)
+    t_minus  = LexNode(r'\-', Minus)
+
+    t_lparen = LexNode(r'\(', LP)
+    t_rparen = LexNode(r'\)', RP)
+    t_mul    = LexNode(r'\*', Mul)
+    t_div    = LexNode(r'\/', Div)
+
+    t_num    = LexNode(r'[0-9]+', Num, float)
+    t_blank  = LexNode(r' +', Blank, discard=True)
+
+    expression.add(t_plus, t_minus, t_lparen, t_num, 
+    t_blank, t_rparen, t_mul, t_div)
+
+    root = [expression]
+
+class CalcGrammar(Grammar):
+    # The grammar struct.
+    expression = Struct()
+
+    # The token patterns when matched them become
+    # ParseTree objects which have a type.
+    r_paren = Rule(LP, Num, RP, type=Num)
+    r_div   = Rule(Num, Div, Num, type=Num)
+    r_mul   = Rule(Num, Mul, Num, type=Num)
+    o_div   = Rule(Div)
+    o_mul   = Rule(Mul)
+
+    r_plus  = Rule(Num, Plus, Num, type=Num, up=(o_mul, o_div))
+    r_minus = Rule(Num, Minus, Num, type=Num, up=(o_mul, o_div))
+
+    # The final structure that is consumed. Once it is
+    # consumed then the process stops.
+    r_done  = Rule(Sof, Num, Eof)
+
+    expression.add(r_paren, r_plus, r_minus, r_mul, r_div, r_done)
+    root = [expression]
+
+# The handles mapped to the patterns to compute the expression result.
+def plus(expr, sign, term):
+    return expr.val() + term.val()
+
+def minus(expr, sign, term):
+    return expr.val() - term.val()
+
+def div(term, sign, factor):
+    return term.val()/factor.val()
+
+def mul(term, sign, factor):
+    return term.val() * factor.val()
+
+def paren(left, expression, right):
+    return expression.val()
+
+def done(sof, num, eof):
+    print('Result:', num.val())
+    return num.val()
+
+data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))' 
+lexer  = Lexer(CalcTokens)
+tokens = lexer.feed(data)
+yacc   = Yacc(CalcGrammar)
+
+# Link the handles to the patterns.
+yacc.add_handle(CalcGrammar.r_plus, plus)
+yacc.add_handle(CalcGrammar.r_minus, minus)
+yacc.add_handle(CalcGrammar.r_div, div)
+yacc.add_handle(CalcGrammar.r_mul, mul)
+yacc.add_handle(CalcGrammar.r_paren, paren)
+yacc.add_handle(CalcGrammar.r_done, done)
+
+ptree = yacc.build(tokens)
+ptree = list(ptree)
+~~~
 
 ## Pattern Length
+
+The class below is used to express pattern length.
+
+~~~python
+yacc.yacc.T
+~~~
+
+The class constructor looks like.
+
+~~~python
+class T:
+    def __init__(self, token, min=1, max=9999999999999):
+~~~
+
+Where token is either a Token or a Struct instance.
+
+The example below shows a simple application of such a tool.
+
+~~~python
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.yacc import Grammar, Rule, T, Yacc, Struct
+from yacc.token import Blank, Num, Sof, Eof, LP, RP
+
+class TupleTokens(XSpec):
+    lexmap = LexMap()
+    r_lparen = LexNode(r'\(', LP)
+    r_rparen = LexNode(r'\)', RP)
+
+    r_num    = LexNode(r'[0-9]+', Num)
+    r_blank  = LexNode(r' +', Blank, discard=True)
+
+    lexmap.add(r_lparen, r_rparen, r_num, r_blank)
+    root = [lexmap]
+
+class TupleGrammar(Grammar):
+    struct = Struct()
+
+    # It means to accumulate as many Num tokens as possible.
+    g_num = T(Num, min=1)
+
+    # Then we trigge such a pattern in this rule.
+    r_paren = Rule(LP, g_num, RP, type=Num)
+    r_done  = Rule(Sof, Num, Eof)
+
+    struct.add(r_paren, r_done)
+    root = [struct]
+
+def done(sof, expr, eof):
+    print('Result:', expr)
+
+print('Example 1')
+lexer  = Lexer(TupleTokens)
+yacc   = Yacc(TupleGrammar)
+yacc.add_handle(TupleGrammar.r_done, done)
+
+data   = '(1 (2 3) 4 (5 (6) 7))'
+tokens = lexer.feed(data)
+ptree  = yacc.build(tokens)
+ptree  = list(ptree)
+
+~~~
 
 ## Character Literals
 
@@ -755,83 +907,6 @@ ptree = list(ptree)
 However it is not quite optmal because it takes some extra steps turning Num tokens
 into expression type. It shouldn't need that step if it were turning math operationn results
 into PTree instances of type Num. 
-
-As in.
-
-~~~python
-
-from yacc.yacc import Rule, Grammar, Struct, Yacc
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
-
-class CalcTokens(XSpec):
-    expression = LexMap()
-    t_plus   = LexNode(r'\+', Plus)
-    t_minus  = LexNode(r'\-', Minus)
-
-    t_lparen = LexNode(r'\(', LP)
-    t_rparen = LexNode(r'\)', RP)
-    t_mul    = LexNode(r'\*', Mul)
-    t_div    = LexNode(r'\/', Div)
-
-    t_num    = LexNode(r'[0-9]+', Num, float)
-    t_blank  = LexNode(r' +', Blank, discard=True)
-
-    expression.add(t_plus, t_minus, t_lparen, t_num, 
-    t_blank, t_rparen, t_mul, t_div)
-
-    root = [expression]
-
-class CalcGrammar(Grammar):
-    expression = Struct()
-
-    r_paren = Rule(LP, Num, RP, type=Num)
-    r_div   = Rule(Num, Div, Num, type=Num)
-    r_mul   = Rule(Num, Mul, Num, type=Num)
-    o_div   = Rule(Div)
-    o_mul   = Rule(Mul)
-
-    r_plus  = Rule(Num, Plus, Num, type=Num, up=(o_mul, o_div))
-    r_minus = Rule(Num, Minus, Num, type=Num, up=(o_mul, o_div))
-    r_done  = Rule(Sof, Num, Eof)
-
-    expression.add(r_paren, r_plus, r_minus, r_mul, r_div, r_done)
-    root = [expression]
-
-def plus(expr, sign, term):
-    return expr.val() + term.val()
-
-def minus(expr, sign, term):
-    return expr.val() - term.val()
-
-def div(term, sign, factor):
-    return term.val()/factor.val()
-
-def mul(term, sign, factor):
-    return term.val() * factor.val()
-
-def paren(left, expression, right):
-    return expression.val()
-
-def done(sof, num, eof):
-    print('Result:', num.val())
-    return num.val()
-
-data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))' 
-lexer  = Lexer(CalcTokens)
-tokens = lexer.feed(data)
-yacc   = Yacc(CalcGrammar)
-
-yacc.add_handle(CalcGrammar.r_plus, plus)
-yacc.add_handle(CalcGrammar.r_minus, minus)
-yacc.add_handle(CalcGrammar.r_div, div)
-yacc.add_handle(CalcGrammar.r_mul, mul)
-yacc.add_handle(CalcGrammar.r_paren, paren)
-yacc.add_handle(CalcGrammar.r_done, done)
-
-ptree = yacc.build(tokens)
-ptree = list(ptree)
-~~~
 
 ## Errors
 
