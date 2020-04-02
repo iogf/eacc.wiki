@@ -293,6 +293,18 @@ End:None
 
 ## Discarded Tokens
 
+When one want to discard tokens it is made as follow.
+
+~~~python
+class GrammarTokens(XSpec):
+    lexmap = LexMap()
+    t_token = LexNode(r'regex', type=sometype)
+    t_blank  = LexNode(r' +', type=Blank, discard=True)
+    lexmap.add(t_token, t_blank)
+~~~
+
+In the above example it discards the blank chars.
+
 ## Lexical Lookahead/Lexical Precedence
 
 The LexSeq class is used to tokenize structures of a document that obey a given criteria. It is quite
