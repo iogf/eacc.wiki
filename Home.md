@@ -159,6 +159,8 @@ argument is used to specify when the token shouldn't be considered.
 
 ## Concrete Example
 
+The below code tokenizes mathematical expressions.
+
 ~~~python
 from yacc.lexer import Lexer, LexMap, LexNode, XSpec
 from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
@@ -190,6 +192,16 @@ data = '1+1+(3*2+4)'
 tokens = lex.feed(data)
 tk = list(tokens)
 print('Consumed:', tk)
+~~~
+
+That would output.
+
+~~~
+Example 1
+Consumed: [Sof(''), Num('1'), Plus('+'), Num('1'), 
+Plus('+'), LP('('), Num('3'), Mul('*'), Num('2'), 
+Plus('+'), Num('4'), RP(')'), Eof('')]
+
 ~~~
 
 ## Sof/Eof 
