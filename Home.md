@@ -5,41 +5,6 @@ a parsing tool.
 
 # Lexer
 
-## Basic Example
-
-~~~python
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
-
-class CalcTokens(XSpec):
-    expression = LexMap()
-    t_plus   = LexNode(r'\+', Plus)
-    t_minus  = LexNode(r'\-', Minus)
-
-    t_lparen = LexNode(r'\(', LP)
-    t_rparen = LexNode(r'\)', RP)
-    t_mul    = LexNode(r'\*', Mul)
-    t_div    = LexNode(r'\/', Div)
-
-    t_num    = LexNode(r'[0-9]+', Num, float)
-    t_blank  = LexNode(r' +', Blank)
-
-    expression.add(t_plus, t_minus, t_lparen, t_num, 
-    t_blank, t_rparen, t_mul, t_div)
-
-    root = [expression]
-
-print('Example 1')
-lex = Lexer(CalcTokens)
-# data = '1+1+(3*2+4)+' * 80000 + '2'
-
-data = '1+1+(3*2+4)'
-
-tokens = lex.feed(data)
-tk = list(tokens)
-print('Consumed:', tk)
-~~~
-
 ## Token Types
 
 The process of tokenizing a document consists of defining a regex for each one of the
@@ -123,6 +88,41 @@ that can be used to turn the string into another data type.
 
 The start and end are the position of the string in the document. The discard
 argument is used to specify when the token shouldn't be considered.
+
+## Basic Example
+
+~~~python
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
+
+class CalcTokens(XSpec):
+    expression = LexMap()
+    t_plus   = LexNode(r'\+', Plus)
+    t_minus  = LexNode(r'\-', Minus)
+
+    t_lparen = LexNode(r'\(', LP)
+    t_rparen = LexNode(r'\)', RP)
+    t_mul    = LexNode(r'\*', Mul)
+    t_div    = LexNode(r'\/', Div)
+
+    t_num    = LexNode(r'[0-9]+', Num, float)
+    t_blank  = LexNode(r' +', Blank)
+
+    expression.add(t_plus, t_minus, t_lparen, t_num, 
+    t_blank, t_rparen, t_mul, t_div)
+
+    root = [expression]
+
+print('Example 1')
+lex = Lexer(CalcTokens)
+# data = '1+1+(3*2+4)+' * 80000 + '2'
+
+data = '1+1+(3*2+4)'
+
+tokens = lex.feed(data)
+tk = list(tokens)
+print('Consumed:', tk)
+~~~
 
 ## Sof/Eof Handling
 
@@ -259,6 +259,95 @@ similar regex's to extract specific tokens depending on the context they appear.
 
 In the above example, if t_identifier is added first to the lexmap then it would match incorrectly
 the keywords in the document. The order in which extractors are added it matters.
+
+## Rule Repeation
+
+The lexer also provides rule repeation to be used to express
+a specific pattern length.
+
+The class below is used for such.
+
+~~~python
+yacc.lexer.R
+~~~
+
+The example below shows a simple usage.
+
+~~~python
+"""
+The example below  tokenizes numbers whose number of digits is 3 <= n < 6.
+
+When the number of digits is not in that range then it raises an error.
+Thus the string below would give a lexical error.
+
+    12 31 445
+"""
+
+from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from yacc.token import Num, LB, RB, Blank, Comma
+
+class ArgsTokens(XSpec):
+    lexmap  = LexMap()
+    t_blank = LexNode(r' +', Blank)
+    t_num   = SeqNode(r'[0-9]', Num)
+
+    t_elem  = LexSeq(R(t_num, 3, 6))
+
+    lexmap.add(t_elem, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(ArgsTokens)
+data = '332 3445 11234'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+The constructor of the class looks like:
+
+~~~python
+class R(XNode):
+    def __init__(self, lex, min=1, max=9999999999999):
+~~~
+
+Where the argument lex can be a LexNode, SeqNode, LexMap or even a LexSeq instance.
+The min and max define the amount of times the given class extractor has to succeed
+in order for the outer pattern to succeed.
+
+## Document Validation
+
+The lexer can be used to tokenize and also validate some complex structures.
+
+The example below shows the implementation of tokenizing a sequence of arguments.
+
+~~~python
+"""
+The example below shows how to tokenize and also validate
+a sequence of arguments like:
+
+    1,2,3,4, ...
+"""
+
+from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, XSpec
+from yacc.token import Num, Comma
+
+class ArgsTokens(XSpec):
+    lexmap  = LexMap()
+    t_comma = SeqNode(r'\,', Comma)
+    t_num   = SeqNode(r'[0-9]+', Num)
+
+    t_elem  = LexSeq(t_comma, t_num)
+    t_args  = LexSeq(t_num, R(t_elem, 0))
+
+    lexmap.add(t_args)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(ArgsTokens)
+data = '1,2,3,4,5'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
 
 ## Multiple Maps
 
