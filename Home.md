@@ -134,33 +134,52 @@ of tokens.
 
 When the document is not well formed it will generate a LexError exception.
 
+The example below examplifies the scenaries.
+
 ~~~python
-from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
-from yacc.token import Num, LP, RP, Blank, Comma
+"""
+This example tokenizes a document that is made up of sequences
+of letters followed by blank characters. 
 
-class TupleTokens(XSpec):
-    lexmap  = LexMap()
-    t_paren = LexSeq(SeqNode(r'\(', LP), 
-    R(lexmap, 0), SeqNode(r'\)', RP))
+when a given set of non letter chars is used it generates
+a lexical error. 
 
-    t_blank = LexNode(r' +', Blank)
+In the below example it generates an error due to mixing up
+digits.
+"""
 
-    t_elem  = LexNode(r'[0-9]+', Num)
+from yacc.lexer import Lexer, LexMap, LexNode, XSpec
+from yacc.token import Letter, Blank
 
-    lexmap.add(t_paren, t_elem, t_blank)
+class LetterTokens(XSpec):
+    lexmap   = LexMap()
+    t_blank  = LexNode(r' +', Blank)
+    t_letter = LexNode(r'[a-zA-Z]', Letter)
+
+    lexmap.add(t_letter, t_blank)
     root = [lexmap]
 
 print('Example 1')
-lex = Lexer(TupleTokens)
-data = '(1 1 2) (1 2))'
+lex = Lexer(LetterTokens)
+data = 'abc def uoc 123'
 tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
 
-That would give:
+That would output.
 
 ~~~
-acc.lexer.LexError: Unexpected token: ')'
+Example 1
+Traceback (most recent call last):
+  File "letter_lexer.py", line 19, in <module>
+    print('Consumed:', list(tokens))
+  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 24, in feed
+    yield from tseq
+  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 35, in process
+    self.handle_error(data, pos)
+  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 49, in handle_error
+    raise LexError(msg)
+yacc.lexer.LexError: Unexpected token: '123'
 ~~~
 
 ## Positional Tracking
@@ -218,8 +237,11 @@ The LexSeq class is used to tokenize structures of a document that obey a given 
 useful to tokenize keywords correctly.
 
 ~~~python
+"""
+"""
+
 from yacc.lexer import XSpec, Lexer, LexMap, SeqNode, LexNode, LexSeq
-from yacc.token import Token, Keyword, Identifier, RP, LP, Colon, Blank
+from yacc.token import Keyword, Identifier, RP, LP, Colon, Blank
 
 class KeywordTokens(XSpec):
     lexmap = LexMap()
@@ -284,9 +306,9 @@ Thus the string below would give a lexical error.
 """
 
 from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
-from yacc.token import Num, LB, RB, Blank, Comma
+from yacc.token import Num, Blank
 
-class ArgsTokens(XSpec):
+class NumsTokens(XSpec):
     lexmap  = LexMap()
     t_blank = LexNode(r' +', Blank)
     t_num   = SeqNode(r'[0-9]', Num)
@@ -297,10 +319,20 @@ class ArgsTokens(XSpec):
     root = [lexmap]
 
 print('Example 1')
-lex = Lexer(ArgsTokens)
+lex = Lexer(NumsTokens)
 data = '332 3445 11234'
 tokens = lex.feed(data)
 print('Consumed:', list(tokens))
+~~~
+
+That would output:
+
+~~~
+Example 1
+Consumed: [Sof(''), Num('3'), Num('3'), Num('2'), 
+Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
+Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
+Num('4'), Eof('')]
 ~~~
 
 The constructor of the class looks like:
@@ -349,6 +381,48 @@ tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
 
+The above example would output:
+
+~~~
+Example 1
+Consumed: [Sof(''), Num('3'), Num('3'), Num('2'), 
+Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
+Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
+Num('4'), Eof('')]
+~~~
+
+The example below tokenizes and validate tuples. When the tuple string
+is not mapped to a valid tuple structure then it raises an error.
+
+~~~python
+from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from yacc.token import Num, LP, RP, Blank, Comma
+
+class TupleTokens(XSpec):
+    lexmap  = LexMap()
+    t_paren = LexSeq(SeqNode(r'\(', LP), 
+    R(lexmap, 0), SeqNode(r'\)', RP))
+
+    t_blank = LexNode(r' +', Blank)
+
+    t_elem  = LexNode(r'[0-9]+', Num)
+
+    lexmap.add(t_paren, t_elem, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(TupleTokens)
+data = '(1 1 2) (1 2))'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would give:
+
+~~~
+acc.lexer.LexError: Unexpected token: ')'
+~~~
+
 ## Multiple Maps
 
 Consider the problem of tokenizing structures like below:
@@ -360,8 +434,11 @@ Consider the problem of tokenizing structures like below:
 That means you can have lists inside tuples but not tuples inside lists.
 
 ~~~
+"""
+"""
+
 from yacc.lexer import Lexer, LexSeq, SeqNode, R, LexMap, LexNode, XSpec
-from yacc.token import Token, Blank, Num, Sof, Eof, LP, RP, RB, LB
+from yacc.token import Blank, Num, LP, RP, RB, LB
 
 class TupleTokens(XSpec):
     lex_tuple  = LexMap()
@@ -387,6 +464,7 @@ lexer  = Lexer(TupleTokens)
 data = '((1 2) ([3 [1] 4] ([1 [1] 2]) 2))'
 tokens = lexer.feed(data)
 print('Consumed:', list(tokens))
+
 ~~~
 
 Which would output.
