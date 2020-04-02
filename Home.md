@@ -376,9 +376,9 @@ similar regex's to extract specific tokens depending on the context they appear.
 In the above example, if t_identifier is added first to the lexmap then it would match incorrectly
 the keywords in the document. The order in which extractors are added it matters.
 
-## Rule Repeation
+## Rule Repetition
 
-The lexer also provides rule repeation to be used to express
+The lexer also provides rule repetition to be used to express
 a specific pattern length.
 
 The class below is used for such.
