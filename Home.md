@@ -30,11 +30,38 @@ However you're free to create yours.
 Token extractors are used to extract tokens off the document. In yacc
 there are two kind of token extractors. 
 
-The LexNode class is used to extract
-tokens that do not depend on next tokens.
+The LexNode class is used to extract tokens that do not depend on next tokens.
+The LexNode constructor looks like.
+
+~~~python
+class LexNode(XNode):
+    def __init__(self, regstr, type=TokVal, cast=None, discard=False):
+~~~
 
 The LexSeq extractor is used to extract tokens based on a lookahead condition.
 It is ideal for extracting tokens like keywords or strings.
+
+The LexSeq constructor is defined below.
+
+~~~python
+class LexSeq(XNode):
+    def __init__(self, *args):
+        self.args = args
+~~~
+
+The parameter args is a sequence of SeqNode instances. The SeqNode class works
+pretty much like the LexNode except it holds regex's for the LexSeq instance.
+
+The LexSeq class is merely used to group regex's patterns that depend on each
+other for the structure to be valid.
+
+The SeqNode constructor is as follows:
+
+~~~python
+
+~~~
+
+### Basic Example
 
 ~~~python
 from yacc.lexer import Lexer, LexMap, LexSeq, LexNode, SeqNode, XSpec
@@ -89,7 +116,7 @@ that can be used to turn the string into another data type.
 The start and end are the position of the string in the document. The discard
 argument is used to specify when the token shouldn't be considered.
 
-## Basic Example
+## Concrete Example
 
 ~~~python
 from yacc.lexer import Lexer, LexMap, LexNode, XSpec
@@ -124,7 +151,7 @@ tk = list(tokens)
 print('Consumed:', tk)
 ~~~
 
-## Sof/Eof Handling
+## Sof/Eof 
 
 Yacc generates automatically Sof and Eof tokens for specifying some grammar rules.
 Whenever a document is tokenized it Sof and Eof will be prepended/appended to the sequence
@@ -490,9 +517,11 @@ lexical step at all. It is useful only in some specific cases.
 
 ## Basic Example
 
-## Sof/Eof Handling
+## Done Pattern
 
 ## Rule Handles
+
+## Pattern Length
 
 ## Character Literals
 
