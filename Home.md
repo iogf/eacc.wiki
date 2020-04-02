@@ -28,7 +28,26 @@ However you're free to create yours.
 ## Token Extractors
 
 Token extractors are used to extract tokens off the document. In yacc
-there are two kind of token extractors. 
+there are two kind of token extractors, the LexNode and LexSeq classes. 
+These extractors instances are sequentially grouped by a LexMap class instance.
+
+A LexMap instance holds regex extractors that are tested in a sequential order
+against the input. When one of these extractors match then a token is generated.
+
+The LexMap class constructor receives no parameter.
+
+~~~python
+class LexMap(XNode):
+    def __init__(self):
+~~~
+
+You add both LexNode instances or LexSeq instances using the method.
+
+~~~python
+LexMap.add
+~~~
+
+In order to better clarify, a LexMap instance is a sequence of token extractor rules.
 
 The LexNode class is used to extract tokens that do not depend on next tokens.
 The LexNode constructor looks like.
@@ -37,6 +56,11 @@ The LexNode constructor looks like.
 class LexNode(XNode):
     def __init__(self, regstr, type=TokVal, cast=None, discard=False):
 ~~~
+
+The regstr parameter is the token regex, type is the token type and cast is usually a function
+that converts the string into a specific type. It is useful when tokenizing numbers for example.
+You could convert a given string into a float etc. The discard parameter means the token will not
+be considered.
 
 The LexSeq extractor is used to extract tokens based on a lookahead condition.
 It is ideal for extracting tokens like keywords or strings.
@@ -58,10 +82,19 @@ other for the structure to be valid.
 The SeqNode constructor is as follows:
 
 ~~~python
-
+class SeqNode(LexNode):
+    def __init__(self, regstr, type=TokVal, cast=None, discard=False):
 ~~~
 
+As you can notice it receives the same arguments as the LexNode.
+
 ### Basic Example
+
+The example below makes usage of both LexSeq and LexNode extractors.
+
+Notice as the LexSeq is useful to correctly tokenize some strings into a handy
+sequence of tokens. It automatically extracts the string content into a String token
+and also it excludes the double quote chars.
 
 ~~~python
 from yacc.lexer import Lexer, LexMap, LexSeq, LexNode, SeqNode, XSpec
