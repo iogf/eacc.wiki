@@ -5,6 +5,14 @@ a parsing tool.
 
 # Lexer
 
+The lexer allows tokenizing complex structures easily. The approach consists
+of defining multiple groups of token extractors and combining them together.
+
+Such an approach has some degree of similarity with Backus-Naur notation although
+it doesn't handle all general cases.
+
+It permits validating some documents as well before the parsing step.
+
 ## Token Types
 
 The process of tokenizing a document consists of defining a regex for each one of the
