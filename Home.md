@@ -99,7 +99,7 @@ DoubleQuote('"'), Eof('')]
 The above example extracts strings off documents. It is not handling escape
 sequences though.
 
-## Token class/Discarded Tokens
+## Token class
 
 When a regex matches it instantiates a Token class. The Token class
 has the following constructor.
@@ -257,6 +257,8 @@ Eof('')
 Start:None
 End:None
 ~~~
+
+## Discarded Tokens
 
 ## Lexical Lookahead/Lexical Precedence
 
