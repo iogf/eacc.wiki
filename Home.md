@@ -569,6 +569,36 @@ to be a pattern as well. Otherwise it results in an error.
 The approach is quite simple but very handy to handle a lot of complexity coming
 from parsing documents.
 
+## Token Patterns
+
+Token patterns when matched are converted into ParseTree lists that have a type.
+The ParseTree will be matched against the existing patterns again. 
+
+The Struct class holds these token patterns that are described using the Rule class.
+It is possible to have multiple structs holding multiple rules.
+
+The Rule class constructor looks like.
+
+~~~python
+class Rule:
+    def __init__(self, *args, up=(), type=None):
+~~~
+
+The args parameter consists of a sequence of token types that should be matched. The up parameter
+is a sequence of rules that determin the precedence that should be followed.
+
+Thus a given rule x will be matched only if it doesn't match the rules in up. It is a lookahead
+mechanism.
+
+The type parameter is the type of the pattern when it is matched. The process is continous
+until it results in a structure like:
+
+~~~
+Sof expression Eof
+~~~
+
+Where expression may be something else like a Num for example.
+
 ## Basic Example
 
 The example below shows the implementation of a simple expression calculator.
