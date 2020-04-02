@@ -325,7 +325,7 @@ class GrammarTokens(XSpec):
 
 In the above example it discards the blank chars.
 
-## Lexical Lookahead/Lexical Precedence
+## Lexical Lookahead
 
 The LexSeq class is used to tokenize structures of a document that obey a given criteria. It is quite
 useful to tokenize keywords correctly.
