@@ -1,6 +1,6 @@
-Welcome to the yacc wiki!
+Welcome to the eacc wiki!
 
-In this document you'll find enough documentation to use yacc as
+In this document you'll find enough documentation to use eacc as
 a parsing tool.
 
 # Lexer
@@ -28,14 +28,14 @@ token.TokType
 There are some existing defined token types in the module.
 
 ~~~
-yacc.token
+eacc.token
 ~~~
 
 However you're free to create yours.
 
 ## Token Extractors
 
-Token extractors are used to extract tokens off the document. In yacc
+Token extractors are used to extract tokens off the document. In eacc
 there are two kind of token extractors, the LexNode and LexSeq classes. 
 These extractors instances are sequentially grouped by a LexMap class instance.
 
@@ -105,8 +105,8 @@ sequence of tokens. It automatically extracts the string content into a String t
 and also it excludes the double quote chars.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, LexSeq, LexNode, SeqNode, XSpec
-from yacc.token import DoubleQuote, String, Blank
+from eacc.lexer import Lexer, LexMap, LexSeq, LexNode, SeqNode, XSpec
+from eacc.token import DoubleQuote, String, Blank
 
 class StringTokens(XSpec):
     lexmap = LexMap()
@@ -162,8 +162,8 @@ argument is used to specify when the token shouldn't be considered.
 The below code tokenizes mathematical expressions.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
 
 class CalcTokens(XSpec):
     expression = LexMap()
@@ -206,7 +206,7 @@ Plus('+'), Num('4'), RP(')'), Eof('')]
 
 ## Sof/Eof 
 
-Yacc generates automatically Sof and Eof tokens for specifying some grammar rules.
+Eacc generates automatically Sof and Eof tokens for specifying some grammar rules.
 Whenever a document is tokenized it Sof and Eof will be prepended/appended to the sequence
 of tokens.
 
@@ -228,8 +228,8 @@ In the below example it generates an error due to mixing up
 digits.
 """
 
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Letter, Blank
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Letter, Blank
 
 class LetterTokens(XSpec):
     lexmap   = LexMap()
@@ -253,13 +253,13 @@ Example 1
 Traceback (most recent call last):
   File "letter_lexer.py", line 19, in <module>
     print('Consumed:', list(tokens))
-  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 24, in feed
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 24, in feed
     yield from tseq
-  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 35, in process
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 35, in process
     self.handle_error(data, pos)
-  File "/usr/lib/python3.8/site-packages/yacc/lexer.py", line 49, in handle_error
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 49, in handle_error
     raise LexError(msg)
-yacc.lexer.LexError: Unexpected token: '123'
+eacc.lexer.LexError: Unexpected token: '123'
 ~~~
 
 ## Positional Tracking
@@ -268,8 +268,8 @@ When a token is extracted it contains positional information. The start and end
 of the matched toke string.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Char
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Char
 
 class CharTokens(XSpec):
     lexmap = LexMap()
@@ -334,8 +334,8 @@ useful to tokenize keywords correctly.
 """
 """
 
-from yacc.lexer import XSpec, Lexer, LexMap, SeqNode, LexNode, LexSeq
-from yacc.token import Keyword, Identifier, RP, LP, Colon, Blank
+from eacc.lexer import XSpec, Lexer, LexMap, SeqNode, LexNode, LexSeq
+from eacc.token import Keyword, Identifier, RP, LP, Colon, Blank
 
 class KeywordTokens(XSpec):
     lexmap = LexMap()
@@ -384,7 +384,7 @@ a specific pattern length.
 The class below is used for such.
 
 ~~~python
-yacc.lexer.R
+eacc.lexer.R
 ~~~
 
 The example below shows a simple usage.
@@ -399,8 +399,8 @@ Thus the string below would give a lexical error.
     12 31 445
 """
 
-from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
-from yacc.token import Num, Blank
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from eacc.token import Num, Blank
 
 class NumsTokens(XSpec):
     lexmap  = LexMap()
@@ -454,8 +454,8 @@ a sequence of arguments like:
     1,2,3,4, ...
 """
 
-from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, XSpec
-from yacc.token import Num, Comma
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, XSpec
+from eacc.token import Num, Comma
 
 class ArgsTokens(XSpec):
     lexmap  = LexMap()
@@ -489,8 +489,8 @@ The example below tokenizes and validate tuples. When the tuple string
 is not mapped to a valid tuple structure then it raises an error.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
-from yacc.token import Num, LP, RP, Blank, Comma
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from eacc.token import Num, LP, RP, Blank, Comma
 
 class TupleTokens(XSpec):
     lexmap  = LexMap()
@@ -531,8 +531,8 @@ That means you can have lists inside tuples but not tuples inside lists.
 """
 """
 
-from yacc.lexer import Lexer, LexSeq, SeqNode, R, LexMap, LexNode, XSpec
-from yacc.token import Blank, Num, LP, RP, RB, LB
+from eacc.lexer import Lexer, LexSeq, SeqNode, R, LexMap, LexNode, XSpec
+from eacc.token import Blank, Num, LP, RP, RB, LB
 
 class TupleTokens(XSpec):
     lex_tuple  = LexMap()
@@ -625,9 +625,9 @@ The example below shows the implementation of a simple expression calculator.
 
 ~~~python
 
-from yacc.yacc import Rule, Grammar, Struct, Yacc
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
+from eacc.eacc import Rule, Grammar, Struct, Eacc
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
 
 class CalcTokens(XSpec):
     # The set of tokens that is used in the grammar.
@@ -695,17 +695,17 @@ def done(sof, num, eof):
 data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))' 
 lexer  = Lexer(CalcTokens)
 tokens = lexer.feed(data)
-yacc   = Yacc(CalcGrammar)
+eacc   = Eacc(CalcGrammar)
 
 # Link the handles to the patterns.
-yacc.add_handle(CalcGrammar.r_plus, plus)
-yacc.add_handle(CalcGrammar.r_minus, minus)
-yacc.add_handle(CalcGrammar.r_div, div)
-yacc.add_handle(CalcGrammar.r_mul, mul)
-yacc.add_handle(CalcGrammar.r_paren, paren)
-yacc.add_handle(CalcGrammar.r_done, done)
+eacc.add_handle(CalcGrammar.r_plus, plus)
+eacc.add_handle(CalcGrammar.r_minus, minus)
+eacc.add_handle(CalcGrammar.r_div, div)
+eacc.add_handle(CalcGrammar.r_mul, mul)
+eacc.add_handle(CalcGrammar.r_paren, paren)
+eacc.add_handle(CalcGrammar.r_done, done)
 
-ptree = yacc.build(tokens)
+ptree = eacc.build(tokens)
 ptree = list(ptree)
 ~~~
 
@@ -714,7 +714,7 @@ ptree = list(ptree)
 The class below is used to express pattern length.
 
 ~~~python
-yacc.yacc.T
+eacc.eacc.T
 ~~~
 
 The class constructor looks like.
@@ -729,9 +729,9 @@ Where token is either a Token or a Struct instance.
 The example below shows a simple application of such a tool.
 
 ~~~python
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.yacc import Grammar, Rule, T, Yacc, Struct
-from yacc.token import Blank, Num, Sof, Eof, LP, RP
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.eacc import Grammar, Rule, T, Eacc, Struct
+from eacc.token import Blank, Num, Sof, Eof, LP, RP
 
 class TupleTokens(XSpec):
     lexmap = LexMap()
@@ -762,12 +762,12 @@ def done(sof, expr, eof):
 
 print('Example 1')
 lexer  = Lexer(TupleTokens)
-yacc   = Yacc(TupleGrammar)
-yacc.add_handle(TupleGrammar.r_done, done)
+eacc   = Eacc(TupleGrammar)
+eacc.add_handle(TupleGrammar.r_done, done)
 
 data   = '(1 (2 3) 4 (5 (6) 7))'
 tokens = lexer.feed(data)
-ptree  = yacc.build(tokens)
+ptree  = eacc.build(tokens)
 ptree  = list(ptree)
 
 ~~~
@@ -779,9 +779,9 @@ The TokVal class is used to specify tokens based on value but not on type.
 The example below shows how to make usage of the TokVal to match literal strings.
 
 ~~~python
-from yacc.yacc import Yacc,  Rule, Grammar, Struct
-from yacc.lexer import XSpec, Lexer, LexMap, LexNode, TokVal
-from yacc.token import Token, Blank, Eof, Sof, Num, Plus, Blank
+from eacc.eacc import Eacc,  Rule, Grammar, Struct
+from eacc.lexer import XSpec, Lexer, LexMap, LexNode, TokVal
+from eacc.token import Token, Blank, Eof, Sof, Num, Plus, Blank
 
 class NumTokens(XSpec):
     lexmap  = LexMap()
@@ -808,9 +808,9 @@ class NumGrammar(Grammar):
 
 data = '1 + 2 + 2'
 lexer = Lexer(NumTokens)
-yacc  = Yacc(NumGrammar)
+eacc  = Eacc(NumGrammar)
 tokens = lexer.feed(data)
-ptree  = yacc.build(tokens)
+ptree  = eacc.build(tokens)
 print('Consumed:', list(ptree))
 
 ~~~
@@ -829,9 +829,9 @@ It is possible to handle ambiguous grammar in a succinct manner. The example bel
 demonstrates how to do so.
 
 ~~~
-from yacc.yacc import Rule, Grammar, Struct, Yacc
-from yacc.lexer import Lexer, LexMap, LexNode, XSpec
-from yacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
+from eacc.eacc import Rule, Grammar, Struct, Eacc
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
 
 class CalcTokens(XSpec):
     # The set of tokens that is used in the grammar.
@@ -938,19 +938,19 @@ def done(sof, expression, eof):
 data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))'
 lexer  = Lexer(CalcTokens)
 tokens = lexer.feed(data)
-yacc   = Yacc(CalcGrammar)
+eacc   = Eacc(CalcGrammar)
 
 # Map the patterns to handles to evaluate the expression.
-yacc.add_handle(CalcGrammar.r_plus, plus)
-yacc.add_handle(CalcGrammar.r_minus, minus)
-yacc.add_handle(CalcGrammar.r_div, div)
-yacc.add_handle(CalcGrammar.r_mul, mul)
-yacc.add_handle(CalcGrammar.r_paren, paren)
-yacc.add_handle(CalcGrammar.r_done, done)
-yacc.add_handle(CalcGrammar.r_num, num)
+eacc.add_handle(CalcGrammar.r_plus, plus)
+eacc.add_handle(CalcGrammar.r_minus, minus)
+eacc.add_handle(CalcGrammar.r_div, div)
+eacc.add_handle(CalcGrammar.r_mul, mul)
+eacc.add_handle(CalcGrammar.r_paren, paren)
+eacc.add_handle(CalcGrammar.r_done, done)
+eacc.add_handle(CalcGrammar.r_num, num)
 
 # Finally build the AST.
-ptree = yacc.build(tokens)
+ptree = eacc.build(tokens)
 ptree = list(ptree)
 ~~~
 
@@ -961,7 +961,7 @@ into PTree instances of type Num.
 ## Errors
 
 When you have defined a grammar that is correct and a given document is not well formed
-then it will result in an YaccError exception.
+then it will result in an EaccError exception.
 
 It happens when the document wasn't entirely consumed by the defined rules.
 
