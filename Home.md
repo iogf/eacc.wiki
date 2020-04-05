@@ -129,12 +129,6 @@ print('Consumed:', list(tokens))
 That would print.
 
 ~~~
-Example 1!
-Consumed: [Sof(''), DoubleQuote('"'), String(' This will'), 
-DoubleQuote('"'), Blank('       '), DoubleQuote('"'), 
-String('rock!'), DoubleQuote('"'), Blank('     '), 
-DoubleQuote('"'), String('For sure!'), 
-DoubleQuote('"'), Eof('')]
 ~~~
 
 The above example extracts strings off documents. It is not handling escape
@@ -193,22 +187,6 @@ tokens = lex.feed(data)
 tk = list(tokens)
 print('Consumed:', tk)
 ~~~
-
-That would output.
-
-~~~
-Example 1
-Consumed: [Sof(''), Num('1'), Plus('+'), Num('1'), 
-Plus('+'), LP('('), Num('3'), Mul('*'), Num('2'), 
-Plus('+'), Num('4'), RP(')'), Eof('')]
-
-~~~
-
-## Sof/Eof 
-
-Eacc generates automatically Sof and Eof tokens for specifying some grammar rules.
-Whenever a document is tokenized it Sof and Eof will be prepended/appended to the sequence
-of tokens.
 
 ## Lexical Errors 
 
@@ -287,30 +265,6 @@ for ind in tokens:
     print('%s\nStart:%s\nEnd:%s\n' % (ind, ind.start, ind.end))
 ~~~
 
-Would output:
-
-~~~
-Sof('')
-Start:None
-End:None
-
-Char('a')
-Start:0
-End:1
-
-Char('b')
-Start:1
-End:2
-
-Char('c')
-Start:2
-End:3
-
-Eof('')
-Start:None
-End:None
-~~~
-
 ## Discarded Tokens
 
 When one want to discard tokens it is made as follow.
@@ -363,9 +317,6 @@ print('Consumed:', list(tokens))
 That gives you:
 
 ~~~
-Consumed: [Sof(''), Keyword('if'), Blank(' '), 
-Identifier('ifnum'), Colon(':'), Blank(' '), 
-Identifier('foobar'), LP('('), RP(')'), Eof('')]
 ~~~
 
 The LexSeq class can be used with other LexMap's instances to validate more complex structures.
@@ -419,15 +370,6 @@ tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
 
-That would output:
-
-~~~
-Example 1
-Consumed: [Sof(''), Num('3'), Num('3'), Num('2'), 
-Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
-Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
-Num('4'), Eof('')]
-~~~
 
 The constructor of the class looks like:
 
@@ -475,15 +417,6 @@ tokens = lex.feed(data)
 print('Consumed:', list(tokens))
 ~~~
 
-The above example would output:
-
-~~~
-Example 1
-Consumed: [Sof(''), Num('3'), Num('3'), Num('2'), 
-Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
-Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
-Num('4'), Eof('')]
-~~~
 
 The example below tokenizes and validate tuples. When the tuple string
 is not mapped to a valid tuple structure then it raises an error.
@@ -559,17 +492,6 @@ data = '((1 2) ([3 [1] 4] ([1 [1] 2]) 2))'
 tokens = lexer.feed(data)
 print('Consumed:', list(tokens))
 
-~~~
-
-Which would output.
-
-~~~
-Consumed: [Sof(''), LP('('), LP('('), Num('1'), Blank(' '), 
-Num('2'), RP(')'), Blank(' '), LP('('), LB('['), Num('3'), 
-Blank(' '), LB('['), Num('1'), RB(']'), Blank(' '), Num('4'), 
-RB(']'), Blank(' '), LP('('), LB('['), Num('1'), Blank(' '), 
-LB('['), Num('1'), RB(']'), Blank(' '), Num('2'), RB(']'), 
-RP(')'), Blank(' '), Num('2'), RP(')'), RP(')'), Eof('')]
 ~~~
 
 A good way to think about LexMap's instances it is imagining it as a sequence of token
@@ -818,9 +740,6 @@ print('Consumed:', list(ptree))
 That would print.
 
 ~~~
-Consumed: [[Num('1'), Plus('+'), Num('2')], [[Num('1'), Plus('+'), 
-Num('2')], Plus('+'), Num('2')], [Sof(''), [[Num('1'), Plus('+'), 
-Num('2')], Plus('+'), Num('2')], Eof('')]]
 ~~~
 
 ## Ambiguous Grammars
