@@ -3,6 +3,7 @@ Welcome to the eacc wiki!
 In this document you'll find enough documentation to use eacc as
 a parsing tool.
 
+
 # Lexer
 
 ## Token Types
