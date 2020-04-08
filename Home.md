@@ -3,22 +3,570 @@ Welcome to the eacc wiki!
 In this document you'll find enough documentation to use eacc as
 a parsing tool.
 
-
 # Lexer
+
+The lexer allows tokenizing complex structures easily. The approach consists
+of defining multiple groups of token extractors and combining them together.
+
+Such an approach has some degree of similarity with Backus-Naur notation on python classes
+although it doesn't handle all general cases.
+
+It permits validating some documents as well before the parsing step.
 
 ## Token Types
 
+The process of tokenizing a document consists of defining a regex for each one of the
+possible document tokens. A token is merely a class that is used to aggregate a type
+to a specific string that was extracted from the document.
+
+The token types are inherited from.
+
+~~~python
+token.TokType
+~~~
+
+There are some existing defined token types in the module.
+
+~~~
+eacc.token
+~~~
+
+However you're free to create yours.
+
 ## Token Extractors
+
+Token extractors are used to extract tokens off the document. In eacc
+there are two kind of token extractors, the LexNode and LexSeq classes. 
+These extractors instances are sequentially grouped by a LexMap class instance.
+
+A LexMap instance holds regex extractors that are tested in a sequential order
+against the input. When one of these extractors match then a token is generated.
+
+The LexMap class constructor receives no parameter.
+
+~~~python
+class LexMap(XNode):
+    def __init__(self):
+~~~
+
+You add both LexNode instances or LexSeq instances using the method.
+
+~~~python
+LexMap.add
+~~~
+
+In order to better clarify, a LexMap instance is a sequence of token extractor rules.
+
+The LexNode class is used to extract tokens that do not depend on next tokens.
+The LexNode constructor looks like.
+
+~~~python
+class LexNode(XNode):
+    def __init__(self, regstr, type=TokVal, cast=None, discard=False):
+~~~
+
+The regstr parameter is the token regex, type is the token type and cast is usually a function
+that converts the string into a specific type. It is useful when tokenizing numbers for example.
+You could convert a given string into a float etc. The discard parameter means the token will not
+be considered.
+
+The LexSeq extractor is used to extract tokens based on a lookahead condition.
+It is ideal for extracting tokens like keywords or strings.
+
+The LexSeq constructor is defined below.
+
+~~~python
+class LexSeq(XNode):
+    def __init__(self, *args):
+        self.args = args
+~~~
+
+The parameter args is a sequence of SeqNode instances. The SeqNode class works
+pretty much like the LexNode except it holds regex's for the LexSeq instance.
+
+The LexSeq class is merely used to group regex's patterns that depend on each
+other for the structure to be valid.
+
+The SeqNode constructor is as follows:
+
+~~~python
+class SeqNode(LexNode):
+    def __init__(self, regstr, type=TokVal, cast=None, discard=False):
+~~~
+
+As you can notice it receives the same arguments as the LexNode.
+
+### Basic Example
+
+The example below makes usage of both LexSeq and LexNode extractors.
+
+Notice as the LexSeq is useful to correctly tokenize some strings into a handy
+sequence of tokens. It automatically extracts the string content into a String token
+and also it excludes the double quote chars.
+
+~~~python
+from eacc.lexer import Lexer, LexMap, LexSeq, LexNode, SeqNode, XSpec
+from eacc.token import DoubleQuote, String, Blank
+
+class StringTokens(XSpec):
+    lexmap = LexMap()
+
+    t_dquote = LexSeq(SeqNode(r'\"', DoubleQuote),
+    SeqNode(r'[^\"]+', String), SeqNode(r'\"', DoubleQuote))
+
+    t_blank = LexNode(r' +', type=Blank)
+    lexmap.add(t_dquote, t_blank)
+
+    root = [lexmap]
+
+lex = Lexer(StringTokens)
+print('Example 1!')
+data = '" This will"       "rock!"     "For sure!"'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would print.
+
+~~~
+Example 1!
+Consumed: [DoubleQuote('"'), String(' This will'), 
+DoubleQuote('"'), Blank('       '), DoubleQuote('"'), 
+String('rock!'), DoubleQuote('"'), Blank('     '), 
+DoubleQuote('"'), String('For sure!'), 
+DoubleQuote('"')]
+~~~
+
+The above example extracts strings off documents. It is not handling escape
+sequences though.
+
+## Token class
+
+When a regex matches it instantiates a Token class. The Token class
+has the following constructor.
+
+~~~python
+class Token:
+    def __init__(self, data, type=None, cast=None, 
+        start=None, end=None, discard=False):
+~~~
+
+Where data is the string matched, type is the type you have specified, cast is a function
+that can be used to turn the string into another data type. 
+
+The start and end are the position of the string in the document. The discard
+argument is used to specify when the token shouldn't be considered.
+
+## Concrete Example
+
+The below code tokenizes mathematical expressions.
+
+~~~python
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Plus, Minus, LP, RP, Mul, Div, Num, Blank
+
+class CalcTokens(XSpec):
+    expression = LexMap()
+    t_plus   = LexNode(r'\+', Plus)
+    t_minus  = LexNode(r'\-', Minus)
+
+    t_lparen = LexNode(r'\(', LP)
+    t_rparen = LexNode(r'\)', RP)
+    t_mul    = LexNode(r'\*', Mul)
+    t_div    = LexNode(r'\/', Div)
+
+    t_num    = LexNode(r'[0-9]+', Num, float)
+    t_blank  = LexNode(r' +', Blank)
+
+    expression.add(t_plus, t_minus, t_lparen, t_num, 
+    t_blank, t_rparen, t_mul, t_div)
+
+    root = [expression]
+
+print('Example 1')
+lex = Lexer(CalcTokens)
+# data = '1+1+(3*2+4)+' * 80000 + '2'
+
+data = '1+1+(3*2+4)'
+
+tokens = lex.feed(data)
+tk = list(tokens)
+print('Consumed:', tk)
+~~~
+
+That would output.
+
+~~~
+Example 1
+Consumed: [Num('1'), Plus('+'), Num('1'), 
+Plus('+'), LP('('), Num('3'), Mul('*'), Num('2'), 
+Plus('+'), Num('4'), RP(')')]
+
+~~~
 
 ## Lexical Errors 
 
+When the document is not well formed it will generate a LexError exception.
+
+The example below examplifies the scenaries.
+
+~~~python
+"""
+This example tokenizes a document that is made up of sequences
+of letters followed by blank characters. 
+
+when a given set of non letter chars is used it generates
+a lexical error. 
+
+In the below example it generates an error due to mixing up
+digits.
+"""
+
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Letter, Blank
+
+class LetterTokens(XSpec):
+    lexmap   = LexMap()
+    t_blank  = LexNode(r' +', Blank)
+    t_letter = LexNode(r'[a-zA-Z]', Letter)
+
+    lexmap.add(t_letter, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(LetterTokens)
+data = 'abc def uoc 123'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would output.
+
+~~~
+Example 1
+Traceback (most recent call last):
+  File "letter_lexer.py", line 19, in <module>
+    print('Consumed:', list(tokens))
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 24, in feed
+    yield from tseq
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 35, in process
+    self.handle_error(data, pos)
+  File "/usr/lib/python3.8/site-packages/eacc/lexer.py", line 49, in handle_error
+    raise LexError(msg)
+eacc.lexer.LexError: Unexpected token: '123'
+~~~
+
 ## Positional Tracking
+
+When a token is extracted it contains positional information. The start and end
+of the matched toke string.
+
+~~~python
+from eacc.lexer import Lexer, LexMap, LexNode, XSpec
+from eacc.token import Char
+
+class CharTokens(XSpec):
+    lexmap = LexMap()
+
+    t_char  = LexNode(r'.', Char)
+    lexmap.add(t_char)
+
+    root = [lexmap]
+
+data = 'abc'
+lexer  = Lexer(CharTokens)
+tokens = lexer.feed(data)
+
+for ind in tokens:
+    print('%s\nStart:%s\nEnd:%s\n' % (ind, ind.start, ind.end))
+~~~
+
+Would output:
+
+~~~
+
+Char('a')
+Start:0
+End:1
+
+Char('b')
+Start:1
+End:2
+
+Char('c')
+Start:2
+End:3
+
+~~~
 
 ## Discarded Tokens
 
+When one want to discard tokens it is made as follow.
+
+~~~python
+class GrammarTokens(XSpec):
+    lexmap = LexMap()
+    t_token = LexNode(r'regex', type=sometype)
+    t_blank  = LexNode(r' +', type=Blank, discard=True)
+    lexmap.add(t_token, t_blank)
+~~~
+
+In the above example it discards the blank chars.
+
 ## Lexical Lookahead
 
+The LexSeq class is used to tokenize structures of a document that obey a given criteria. It is quite
+useful to tokenize keywords correctly.
+
+~~~python
+"""
+"""
+
+from eacc.lexer import XSpec, Lexer, LexMap, SeqNode, LexNode, LexSeq
+from eacc.token import Keyword, Identifier, RP, LP, Colon, Blank
+
+class KeywordTokens(XSpec):
+    lexmap = LexMap()
+    t_if = LexSeq(SeqNode(r'if', type=Keyword),
+    SeqNode(r'\s+', type=Blank))
+
+    t_blank  = LexNode(r' +', type=Blank)
+    t_lparen = LexNode(r'\(', type=LP)
+    t_rparen = LexNode(r'\)', type=RP)
+    t_colon  = LexNode(r'\:', type=Colon)
+
+    # Match identifier only if it is not an if.
+    t_identifier = LexNode(r'[a-zA-Z0-9]+', type=Identifier)
+
+    lexmap.add(t_if, t_blank, t_lparen, 
+    t_rparen, t_colon, t_identifier)
+    root = [lexmap]
+
+lex = Lexer(KeywordTokens)
+data = 'if ifnum: foobar()'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That gives you:
+
+~~~
+Consumed: [Keyword('if'), Blank(' '), 
+Identifier('ifnum'), Colon(':'), Blank(' '), 
+Identifier('foobar'), LP('('), RP(')')]
+~~~
+
+The LexSeq class can be used with other LexMap's instances to validate more complex structures.
+
+The lexical extractors are tested against the document in a sequential order. It allows to have
+similar regex's to extract specific tokens depending on the context they appear.
+
+In the above example, if t_identifier is added first to the lexmap then it would match incorrectly
+the keywords in the document. The order in which extractors are added it matters.
+
 ## Rule Repetition
+
+The lexer also provides rule repetition to be used to express
+a specific pattern length.
+
+The class below is used for such.
+
+~~~python
+eacc.lexer.R
+~~~
+
+The example below shows a simple usage.
+
+~~~python
+"""
+The example below  tokenizes numbers whose number of digits is 3 <= n < 6.
+
+When the number of digits is not in that range then it raises an error.
+Thus the string below would give a lexical error.
+
+    12 31 445
+"""
+
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from eacc.token import Num, Blank
+
+class NumsTokens(XSpec):
+    lexmap  = LexMap()
+    t_blank = LexNode(r' +', Blank)
+    t_num   = SeqNode(r'[0-9]', Num)
+
+    t_elem  = LexSeq(R(t_num, 3, 6))
+
+    lexmap.add(t_elem, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(NumsTokens)
+data = '332 3445 11234'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would output:
+
+~~~
+Example 1
+Consumed: [Num('3'), Num('3'), Num('2'), 
+Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
+Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
+Num('4')]
+~~~
+
+The constructor of the class looks like:
+
+~~~python
+class R(XNode):
+    def __init__(self, lex, min=1, max=9999999999999):
+~~~
+
+Where the argument lex can be a LexNode, SeqNode, LexMap or even a LexSeq instance.
+The min and max define the amount of times the given class extractor has to succeed
+in order for the outer pattern to succeed.
+
+## Document Validation
+
+The lexer can be used to tokenize and also validate some complex structures.
+
+The example below shows the implementation of tokenizing a sequence of arguments.
+
+~~~python
+"""
+The example below shows how to tokenize and also validate
+a sequence of arguments like:
+
+    1,2,3,4, ...
+"""
+
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, XSpec
+from eacc.token import Num, Comma
+
+class ArgsTokens(XSpec):
+    lexmap  = LexMap()
+    t_comma = SeqNode(r'\,', Comma)
+    t_num   = SeqNode(r'[0-9]+', Num)
+
+    t_elem  = LexSeq(t_comma, t_num)
+    t_args  = LexSeq(t_num, R(t_elem, 0))
+
+    lexmap.add(t_args)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(ArgsTokens)
+data = '1,2,3,4,5'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+The above example would output:
+
+~~~
+Example 1
+Consumed: [Num('3'), Num('3'), Num('2'), 
+Blank(' '), Num('3'), Num('4'), Num('4'), Num('5'), 
+Blank(' '), Num('1'), Num('1'), Num('2'), Num('3'), 
+Num('4')]
+~~~
+
+The example below tokenizes and validate tuples. When the tuple string
+is not mapped to a valid tuple structure then it raises an error.
+
+~~~python
+from eacc.lexer import Lexer, LexMap, SeqNode, R, LexSeq, LexNode, XSpec
+from eacc.token import Num, LP, RP, Blank, Comma
+
+class TupleTokens(XSpec):
+    lexmap  = LexMap()
+    t_paren = LexSeq(SeqNode(r'\(', LP), 
+    R(lexmap, 0), SeqNode(r'\)', RP))
+
+    t_blank = LexNode(r' +', Blank)
+
+    t_elem  = LexNode(r'[0-9]+', Num)
+
+    lexmap.add(t_paren, t_elem, t_blank)
+    root = [lexmap]
+
+print('Example 1')
+lex = Lexer(TupleTokens)
+data = '(1 1 2) (1 2))'
+tokens = lex.feed(data)
+print('Consumed:', list(tokens))
+~~~
+
+That would give:
+
+~~~
+acc.lexer.LexError: Unexpected token: ')'
+~~~
+
+## Multiple Maps
+
+Consider the problem of tokenizing structures like below:
+
+~~~
+([1 [2]] 3 [1] (1 2 3))
+~~~
+
+That means you can have lists inside tuples but not tuples inside lists.
+
+~~~
+"""
+"""
+
+from eacc.lexer import Lexer, LexSeq, SeqNode, R, LexMap, LexNode, XSpec
+from eacc.token import Blank, Num, LP, RP, RB, LB
+
+class TupleTokens(XSpec):
+    lex_tuple  = LexMap()
+    lex_list  = LexMap()
+
+    t_paren = LexSeq(SeqNode(r'\(', LP), 
+    R(lex_tuple, 0), SeqNode(r'\)', RP))
+
+    t_bracket = LexSeq(SeqNode(r'\[', LB), 
+    R(lex_list, 0), SeqNode(r'\]', RB))
+
+    t_blank = LexNode(r' +', Blank)
+    t_elem  = LexNode(r'[0-9]+', Num)
+
+    lex_tuple.add(t_paren, t_bracket, t_elem, t_blank)
+
+    lex_list.add(t_bracket, t_elem, t_blank)
+
+    root = [lex_tuple]
+
+print('Example 1')
+lexer  = Lexer(TupleTokens)
+data = '((1 2) ([3 [1] 4] ([1 [1] 2]) 2))'
+tokens = lexer.feed(data)
+print('Consumed:', list(tokens))
+
+~~~
+
+Which would output.
+
+~~~
+Consumed: [LP('('), LP('('), Num('1'), Blank(' '), 
+Num('2'), RP(')'), Blank(' '), LP('('), LB('['), Num('3'), 
+Blank(' '), LB('['), Num('1'), RB(']'), Blank(' '), Num('4'), 
+RB(']'), Blank(' '), LP('('), LB('['), Num('1'), Blank(' '), 
+LB('['), Num('1'), RB(']'), Blank(' '), Num('2'), RB(']'), 
+RP(')'), Blank(' '), Num('2'), RP(')'), RP(')')]
+~~~
+
+A good way to think about LexMap's instances it is imagining it as a sequence of token
+extractors that will be tested against the document string. These sequences of token
+extractors can be combined with each other to form more complex patterns.
+
+In the above example it tokenizes the structure and also check for its correctness
+in the lexical step. You don't necessarily need to check for structure validity in the
+lexical step at all. It is useful only in some specific cases.
 
 # Parser
 
@@ -258,6 +806,9 @@ print('Consumed:', list(ptree))
 That would print.
 
 ~~~
+Consumed: [[Num('1'), Plus('+'), Num('2')], [[Num('1'), Plus('+'), 
+Num('2')], Plus('+'), Num('2')], [Sof(''), [[Num('1'), Plus('+'), 
+Num('2')], Plus('+'), Num('2')], Eof('')]]
 ~~~
 
 ## Ambiguous Grammars
@@ -406,4 +957,5 @@ It happens when the document wasn't entirely consumed by the defined rules.
 
 You can define multiple structs to model your grammar. It is pretty much like what you can
 do in the lexer step.
+
 
