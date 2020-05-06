@@ -250,7 +250,7 @@ assertion; When two basic mathematical operations are performed it results a num
 When a Rule is matched it will generate a ParseTree instance that contains what it was matched. The tokens
 will be passed to the Rule instance handle and the handle will process the result. 
 
-The handle return value is the result of processing the tokens. The rule ParseTree instance will be hold a type
+The handle return value is the result of processing the tokens. The rule ParseTree instance will hold a type
 that will be used to be matched again against the existing rules. The process goes on and on until the document is consumed
 entirely.
 
