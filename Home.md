@@ -157,7 +157,7 @@ The class attribute root will contain all extractors and it will be processed by
 The Lexer class accepts an argument no_errors to allow the lexer tokenizing documents 
 that aren't well formed in terms of token types. 
 
-Whnn no_errors is False it will raise a LexError in case the document contains a string that 
+When no_errors is False it will raise a LexError in case the document contains a string that 
 wasn't consumed by any of the token extractors.
 
 ## Positional Tracking
