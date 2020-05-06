@@ -47,6 +47,16 @@ The end of the token in the document string.
 A token has a type associated to it. When a chunk of text is matched against a token regex
 it instantiates a Token class and a type is passed to it as an argument.
 
+The example below shows how you can define your own tokens.
+
+~~~python
+from eacc.token import TokType
+
+class Pipe(TokType):
+    pass
+
+~~~
+
 ## Token Extractors
 
 There are two kind of extractors. The LexTok class is used to extract tokens that do not demand 
