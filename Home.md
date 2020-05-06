@@ -11,7 +11,7 @@ gonna be matched.
 
 ## Token class
 
-The Token class is what token extractors produce when its regex's are matched against the 
+The Token instances are what token extractors produce when its regex's are matched against the 
 document string.
 
 ~~~python
