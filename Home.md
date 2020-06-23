@@ -392,7 +392,8 @@ Eacc can handle ambiguous grammar in a handy manner. The example below shows a b
 The approach is quite simple, you first define an Expr type then tell your rules to evaluate to that type.
 The ambiguity is solved using Rule precedence mechanism.
 
-~~~
+~~~python
+
 from eacc.eacc import Rule, Grammar, Eacc
 from eacc.lexer import Lexer, LexTok, XSpec
 from eacc.token import TokType, Plus, Minus, LP, RP, Mul, Div, Num, Blank, Sof, Eof
@@ -466,26 +467,121 @@ def done(sof, expression, eof):
     print('Result:', expression.val())
     return expression.val()
 
-
-data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))'
-lexer  = Lexer(CalcTokens)
-tokens = lexer.feed(data)
-eacc   = Eacc(CalcGrammar)
-
-# Map the patterns to handles to evaluate the expression.
-eacc.add_handle(CalcGrammar.r_plus, plus)
-eacc.add_handle(CalcGrammar.r_minus, minus)
-eacc.add_handle(CalcGrammar.r_div, div)
-eacc.add_handle(CalcGrammar.r_mul, mul)
-eacc.add_handle(CalcGrammar.r_paren, paren)
-eacc.add_handle(CalcGrammar.r_done, done)
-eacc.add_handle(CalcGrammar.r_num, num)
-
-# Finally build the AST.
-ptree = eacc.build(tokens)
-ptree = list(ptree)
+if __name__ == '__main__':
+    data = '2 * 5 + 10 -(2 * 3 - 10 )+ 30/(1-3+ 4* 10 + (11/1))'
+    lexer  = Lexer(CalcTokens)
+    tokens = lexer.feed(data)
+    eacc   = Eacc(CalcGrammar)
+    
+    # Map the patterns to handles to evaluate the expression.
+    eacc.add_handle(CalcGrammar.r_plus, plus)
+    eacc.add_handle(CalcGrammar.r_minus, minus)
+    eacc.add_handle(CalcGrammar.r_div, div)
+    eacc.add_handle(CalcGrammar.r_mul, mul)
+    eacc.add_handle(CalcGrammar.r_paren, paren)
+    eacc.add_handle(CalcGrammar.r_done, done)
+    eacc.add_handle(CalcGrammar.r_num, num)
+    
+    # Finally build the AST.
+    ptree = eacc.build(tokens)
+    ptree = list(ptree)
 ~~~
 
+## Except Operator
+
+The except operator is used to avoid tokens of some types to be consumed.
+
+~~~python
+from eacc.eacc import Rule, Grammar, Eacc, Except
+from eacc.lexer import Lexer, LexTok, XSpec
+from eacc.token import Sof, Eof, One, Two, Three, Four, Five, Blank
+
+class ExprTokens(XSpec):
+    t_one   = LexTok(r'1', One)
+    t_two   = LexTok(r'2', Two)
+
+    t_three = LexTok(r'3', Three)
+    t_four  = LexTok(r'4', Four)
+    t_five  = LexTok(r'5', Five)
+    t_blank = LexTok(r' +', Blank, discard=True)
+
+    root = [t_one, t_two, t_three, t_four, t_five, t_blank]
+
+class ExprGrammar(Grammar):
+    r_one = Rule(One, Except(Three), One)
+    r_sof = Rule(Sof)
+    r_eof = Rule(Eof)
+    root  = [r_one, r_sof, r_eof]
+
+if __name__ == '__main__':
+    print('Example 1')
+    lexer = Lexer(ExprTokens)
+    eacc  = Eacc(ExprGrammar)
+    data  = '121 141'
+    
+    tokens = lexer.feed(data)
+    ptree  = eacc.build(tokens)
+    ptree  = list(ptree)
+    print(ptree)
+    
+    print('\nExample 2')
+    data   = '1 2 1 1 3 1' # Will fail.
+    tokens = lexer.feed(data)
+    ptree  = eacc.build(tokens)
+    ptree  = list(ptree)
+    
+~~~
+
+## Only Operator
+
+The Only operator makes sure a given token sequence of specific types are matched. 
+In the above example if Except is changed for Only then it would match only tokens of type 
+Three.
+
+## Times Operator
+
+The Times operator can be used to express repeation and it can be mixed up with Except, Only operators.
+
+~~~python
+from eacc.lexer import Lexer, LexTok, XSpec
+from eacc.eacc import Grammar, Rule, Times, Eacc
+from eacc.token import Blank, Num, Sof, Eof, LP, RP
+
+class TupleTokens(XSpec):
+    r_lparen = LexTok(r'\(', LP)
+    r_rparen = LexTok(r'\)', RP)
+
+    r_num    = LexTok(r'[0-9]+', Num)
+    r_blank  = LexTok(r' +', Blank, discard=True)
+
+    root = [r_lparen, r_rparen, r_num, r_blank]
+
+class TupleGrammar(Grammar):
+    # It means to accumulate as many Num tokens as possible.
+    g_num = Times(Num, min=1, type=Num)
+
+    # Then we trigge such a pattern in this rule.
+    r_paren = Rule(LP, g_num, RP, type=Num)
+    r_done  = Rule(Sof, Num, Eof)
+
+    root = [r_paren, r_done]
+
+def done(sof, expr, eof):
+    print('Result:', expr)
+
+if __name__ == '__main__':
+    print('Example 1')
+    data   = '(1 (1 1) ((((1)))))'
+    
+    lexer  = Lexer(TupleTokens)
+    tokens = lexer.feed(data)
+    eacc   = Eacc(TupleGrammar)
+    
+    ptree  = eacc.build(tokens)
+    eacc.add_handle(TupleGrammar.r_done, done)
+    
+    ptree  = list(ptree)    
+~~~
 
 ## Errors
 
